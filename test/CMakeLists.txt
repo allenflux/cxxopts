@@ -52,15 +52,26 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU" AND NOT WIN32)
     endforeach()
 endif()
 
+# CTest requires a value after -C. Forward the selected multi-config type to child builds.
+set(cxxopts_test_config_args)
+set(cxxopts_test_build_config_args)
+if(NOT "${CMAKE_CONFIGURATION_TYPES}" STREQUAL "")
+    list(APPEND cxxopts_test_config_args -C "$<CONFIG>")
+    list(APPEND cxxopts_test_build_config_args "-DCMAKE_CONFIGURATION_TYPES=$<CONFIG>")
+elseif(NOT "${CMAKE_BUILD_TYPE}" STREQUAL "")
+    list(APPEND cxxopts_test_config_args -C "${CMAKE_BUILD_TYPE}")
+endif()
+
 # test if the targets are findable from the build directory
-add_test(find-package-test ${CMAKE_CTEST_COMMAND}
-    -C ${CMAKE_BUILD_TYPE}
+add_test(NAME find-package-test COMMAND ${CMAKE_CTEST_COMMAND}
+    ${cxxopts_test_config_args}
     --build-and-test
     "${CMAKE_CURRENT_SOURCE_DIR}/find-package-test"
     "${CMAKE_CURRENT_BINARY_DIR}/find-package-test"
     --build-generator ${CMAKE_GENERATOR}
     --build-makeprogram ${CMAKE_MAKE_PROGRAM}
     --build-options
+    ${cxxopts_test_build_config_args}
     "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
     "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
     "-DCMAKE_CXX_EXTENSIONS=${CMAKE_CXX_EXTENSIONS}"
@@ -69,14 +80,15 @@ add_test(find-package-test ${CMAKE_CTEST_COMMAND}
 )
 
 # test if the targets are findable when add_subdirectory is used
-add_test(add-subdirectory-test ${CMAKE_CTEST_COMMAND}
-    -C ${CMAKE_BUILD_TYPE}
+add_test(NAME add-subdirectory-test COMMAND ${CMAKE_CTEST_COMMAND}
+    ${cxxopts_test_config_args}
     --build-and-test
     "${CMAKE_CURRENT_SOURCE_DIR}/add-subdirectory-test"
     "${CMAKE_CURRENT_BINARY_DIR}/add-subdirectory-test"
     --build-generator ${CMAKE_GENERATOR}
     --build-makeprogram ${CMAKE_MAKE_PROGRAM}
     --build-options
+    ${cxxopts_test_build_config_args}
     "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
     "-DCMAKE_CXX_STANDARD=${CMAKE_CXX_STANDARD}"
     "-DCMAKE_CXX_EXTENSIONS=${CMAKE_CXX_EXTENSIONS}"
@@ -84,14 +96,15 @@ add_test(add-subdirectory-test ${CMAKE_CTEST_COMMAND}
 )
 
 foreach(includedir default relative absolute)
-    add_test(pkg-config-${includedir}-test ${CMAKE_CTEST_COMMAND}
-        -C ${CMAKE_BUILD_TYPE}
+    add_test(NAME pkg-config-${includedir}-test COMMAND ${CMAKE_CTEST_COMMAND}
+        ${cxxopts_test_config_args}
         --build-and-test
         "${CMAKE_CURRENT_SOURCE_DIR}/pkg-config-test"
         "${CMAKE_CURRENT_BINARY_DIR}/pkg-config-${includedir}-test"
         --build-generator ${CMAKE_GENERATOR}
         --build-makeprogram ${CMAKE_MAKE_PROGRAM}
         --build-options
+        ${cxxopts_test_build_config_args}
         "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
         "-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}"
         "-DTEST_INCLUDEDIR=${includedir}"
